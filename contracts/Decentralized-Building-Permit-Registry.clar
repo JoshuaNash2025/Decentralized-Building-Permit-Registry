@@ -4,6 +4,8 @@
 (define-constant err-already-exists (err u102))
 (define-constant err-invalid-status (err u103))
 (define-constant err-unauthorized (err u104))
+(define-constant err-permit-expired (err u105))
+(define-constant err-not-renewable (err u106))
 
 (define-non-fungible-token permit uint)
 
@@ -16,6 +18,8 @@
         status: (string-ascii 10),
         inspector: (optional principal),
         approved-at: (optional uint),
+        expires-at: (optional uint),
+        renewed-count: uint,
         metadata-uri: (string-ascii 256)
     }
 )
@@ -63,6 +67,8 @@
             status: "pending",
             inspector: none,
             approved-at: none,
+            expires-at: none,
+            renewed-count: u0,
             metadata-uri: metadata-uri
         })
 
@@ -80,8 +86,8 @@
             (merge permit-data {
                 status: "approved",
                 inspector: (some tx-sender),
-
-                approved-at: (some burn-block-height)
+                approved-at: (some burn-block-height),
+                expires-at: (some (+ burn-block-height u8760))
             })
         ))
     )
@@ -119,4 +125,49 @@
 
 (define-read-only (get-property-permits (property-id (string-ascii 34)))
     (map-get? property-permits property-id)
+)
+
+(define-public (renew-permit (permit-id uint) (extension-blocks uint))
+    (let ((permit-data (unwrap! (map-get? permits permit-id) err-not-found)))
+        (asserts! (is-eq (get owner permit-data) tx-sender) err-unauthorized)
+        (asserts! (is-eq (get status permit-data) "approved") err-not-renewable)
+        (asserts! (> extension-blocks u0) err-invalid-status)
+        (asserts! (<= extension-blocks u17520) err-invalid-status)
+        (let ((current-expiry (default-to burn-block-height (get expires-at permit-data)))
+              (new-expiry (+ current-expiry extension-blocks))
+              (current-renewed-count (get renewed-count permit-data)))
+            (asserts! (< current-renewed-count u5) err-not-renewable)
+            (ok (map-set permits permit-id 
+                (merge permit-data {
+                    expires-at: (some new-expiry),
+                    renewed-count: (+ current-renewed-count u1)
+                })
+            ))
+        )
+    )
+)
+
+(define-read-only (is-permit-expired (permit-id uint))
+    (match (map-get? permits permit-id)
+        permit-data 
+        (match (get expires-at permit-data)
+            expiry-block (> burn-block-height expiry-block)
+            false
+        )
+        false
+    )
+)
+
+(define-read-only (get-permit-expiry (permit-id uint))
+    (match (map-get? permits permit-id)
+        permit-data (get expires-at permit-data)
+        none
+    )
+)
+
+(define-read-only (get-renewal-count (permit-id uint))
+    (match (map-get? permits permit-id)
+        permit-data (some (get renewed-count permit-data))
+        none
+    )
 )

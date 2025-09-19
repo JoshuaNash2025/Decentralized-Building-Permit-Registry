@@ -171,3 +171,17 @@
         none
     )
 )
+(define-public (revoke-permit (permit-id uint))
+    (let ((permit-data (unwrap! (map-get? permits permit-id) err-not-found)))
+        (asserts! (is-inspector tx-sender) err-unauthorized)
+        (asserts! (is-eq (get status permit-data) "approved") err-invalid-status)
+        (ok (map-set permits permit-id 
+            (merge permit-data {
+                status: "revoked",
+                inspector: (some tx-sender),
+                approved-at: none,
+                expires-at: none
+            })
+        ))
+    )
+)

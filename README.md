@@ -9,6 +9,8 @@ A blockchain-based solution for managing building permits using Stacks smart con
 - Inspector approval system
 - Property-permit relationship tracking
 - Permit transfers between owners
+- Violation tracking and reporting system
+- Permit revocation capabilities
 
 ## 🔧 Contract Functions
 
@@ -18,6 +20,7 @@ A blockchain-based solution for managing building permits using Stacks smart con
 - `transfer-permit`: Transfer permit ownership
 - `get-permit`: View permit details
 - `get-property-permits`: List all permits for a property
+- `get-violation-count`: Check violation history for a permit
 
 ### For Administrators
 
@@ -29,6 +32,8 @@ A blockchain-based solution for managing building permits using Stacks smart con
 
 - `approve-permit`: Approve pending permits
 - `reject-permit`: Reject pending permits
+- `report-violation`: Record compliance violations on approved permits
+- `revoke-permit`: Revoke approved permits for serious issues
 
 ## 🚀 Getting Started
 
@@ -49,7 +54,7 @@ clarinet deploy
 
 ## 📝 Data Structures
 
-- Permits: NFTs with associated metadata
+- Permits: NFTs with associated metadata including violation tracking
 - Property Records: Mapping of property IDs to permit lists
 - Inspector Registry: Authorized permit approvers
 

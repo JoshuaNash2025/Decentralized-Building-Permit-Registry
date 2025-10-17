@@ -10,7 +10,7 @@
 (define-non-fungible-token permit uint)
 
 (define-map permits
-    uint 
+    uint
     {
         owner: principal,
         property-id: (string-ascii 34),
@@ -20,7 +20,8 @@
         approved-at: (optional uint),
         expires-at: (optional uint),
         renewed-count: uint,
-        metadata-uri: (string-ascii 256)
+        metadata-uri: (string-ascii 256),
+        violation-count: uint
     }
 )
 
@@ -69,7 +70,8 @@
             approved-at: none,
             expires-at: none,
             renewed-count: u0,
-            metadata-uri: metadata-uri
+            metadata-uri: metadata-uri,
+            violation-count: u0
         })
 
         (map-set property-permits property-id (unwrap! (as-max-len? (append property-permits-list permit-id) u10) err-already-exists))
@@ -183,5 +185,22 @@
                 expires-at: none
             })
         ))
+    )
+)
+(define-public (report-violation (permit-id uint))
+    (let ((permit-data (unwrap! (map-get? permits permit-id) err-not-found)))
+        (asserts! (is-inspector tx-sender) err-unauthorized)
+        (asserts! (is-eq (get status permit-data) "approved") err-invalid-status)
+        (ok (map-set permits permit-id
+            (merge permit-data {
+                violation-count: (+ (get violation-count permit-data) u1)
+            })
+        ))
+    )
+)
+(define-read-only (get-violation-count (permit-id uint))
+    (match (map-get? permits permit-id)
+        permit-data (some (get violation-count permit-data))
+        none
     )
 )

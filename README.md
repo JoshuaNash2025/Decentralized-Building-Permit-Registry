@@ -11,12 +11,14 @@ A blockchain-based solution for managing building permits using Stacks smart con
 - Permit transfers between owners
 - Violation tracking and reporting system
 - Permit revocation capabilities
+- Fee-based permit submissions for enhanced economic incentives
 
 ## 🔧 Contract Functions
 
 ### For Property Owners
 
 - `submit-permit-application`: Submit new permit applications
+- `submit-permit-application-with-fee`: Submit permit applications with STX fee payment
 - `transfer-permit`: Transfer permit ownership
 - `get-permit`: View permit details
 - `get-property-permits`: List all permits for a property

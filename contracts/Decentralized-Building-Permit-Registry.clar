@@ -6,6 +6,7 @@
 (define-constant err-unauthorized (err u104))
 (define-constant err-permit-expired (err u105))
 (define-constant err-not-renewable (err u106))
+(define-constant permit-fee u1000000)
 
 (define-non-fungible-token permit uint)
 
@@ -199,8 +200,36 @@
     )
 )
 (define-read-only (get-violation-count (permit-id uint))
-    (match (map-get? permits permit-id)
-        permit-data (some (get violation-count permit-data))
-        none
-    )
-)
+     (match (map-get? permits permit-id)
+         permit-data (some (get violation-count permit-data))
+         none
+     )
+ )
+
+(define-public (submit-permit-application-with-fee
+     (property-id (string-ascii 34))
+     (zoning-type (string-ascii 10))
+     (metadata-uri (string-ascii 256)))
+     (let
+         ((permit-id (+ (var-get permit-counter) u1))
+          (property-permits-list (default-to (list) (map-get? property-permits property-id))))
+         (asserts! (< (len property-permits-list) u10) err-already-exists)
+         (try! (stx-transfer? permit-fee tx-sender contract-owner))
+         (try! (nft-mint? permit permit-id tx-sender))
+         (map-set permits permit-id {
+             owner: tx-sender,
+             property-id: property-id,
+             zoning-type: zoning-type,
+             status: "pending",
+             inspector: none,
+             approved-at: none,
+             expires-at: none,
+             renewed-count: u0,
+             metadata-uri: metadata-uri,
+             violation-count: u0
+         })
+         (map-set property-permits property-id (unwrap! (as-max-len? (append property-permits-list permit-id) u10) err-already-exists))
+         (var-set permit-counter permit-id)
+         (ok permit-id)
+     )
+ )

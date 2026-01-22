@@ -12,6 +12,7 @@ A blockchain-based solution for managing building permits using Stacks smart con
 - Violation tracking and reporting system
 - Permit revocation capabilities
 - Fee-based permit submissions for enhanced economic incentives
+- Permit appeal system for challenging rejections or revocations
 
 ## 🔧 Contract Functions
 
@@ -23,6 +24,8 @@ A blockchain-based solution for managing building permits using Stacks smart con
 - `get-permit`: View permit details
 - `get-property-permits`: List all permits for a property
 - `get-violation-count`: Check violation history for a permit
+- `submit-appeal`: Submit an appeal for rejected or revoked permits
+- `get-appeal`: View appeal details
 
 ### For Administrators
 
@@ -36,6 +39,8 @@ A blockchain-based solution for managing building permits using Stacks smart con
 - `reject-permit`: Reject pending permits
 - `report-violation`: Record compliance violations on approved permits
 - `revoke-permit`: Revoke approved permits for serious issues
+- `approve-appeal`: Approve an appeal and restore permit status
+- `reject-appeal`: Reject an appeal
 
 ## 🚀 Getting Started
 
@@ -59,6 +64,7 @@ clarinet deploy
 - Permits: NFTs with associated metadata including violation tracking
 - Property Records: Mapping of property IDs to permit lists
 - Inspector Registry: Authorized permit approvers
+- Appeals Registry: Tracking appeals for rejected or revoked permits
 
 ## ⚖️ License
 

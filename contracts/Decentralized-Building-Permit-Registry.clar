@@ -35,6 +35,19 @@
 
 (define-data-var permit-counter uint u0)
 
+(define-map owner-permits principal (list 100 uint))
+
+(define-map appeals
+    uint
+    {
+        reason: (string-ascii 256),
+        status: (string-ascii 10),
+        appealed-at: uint
+    }
+)
+
+
+
 (define-public (register-inspector (inspector principal))
     (begin
         (asserts! (is-eq tx-sender contract-owner) err-owner-only)
@@ -114,7 +127,7 @@
     (let ((permit-data (unwrap! (map-get? permits permit-id) err-not-found)))
         (asserts! (is-eq (get owner permit-data) tx-sender) err-unauthorized)
         (try! (nft-transfer? permit permit-id tx-sender recipient))
-        (ok (map-set permits permit-id 
+        (ok (map-set permits permit-id
             (merge permit-data {
                 owner: recipient
             })
@@ -233,3 +246,49 @@
          (ok permit-id)
      )
  )
+
+(define-public (submit-appeal (permit-id uint) (reason (string-ascii 256)))
+   (let ((permit-data (unwrap! (map-get? permits permit-id) err-not-found)))
+       (asserts! (is-eq (get owner permit-data) tx-sender) err-unauthorized)
+       (asserts! (or (is-eq (get status permit-data) "rejected") (is-eq (get status permit-data) "revoked")) err-invalid-status)
+       (asserts! (is-none (map-get? appeals permit-id)) err-already-exists)
+       (ok (map-set appeals permit-id {
+           reason: reason,
+           status: "pending",
+           appealed-at: burn-block-height
+       }))
+   )
+)
+
+(define-public (approve-appeal (permit-id uint))
+   (let ((permit-data (unwrap! (map-get? permits permit-id) err-not-found))
+         (appeal-data (unwrap! (map-get? appeals permit-id) err-not-found)))
+       (asserts! (is-inspector tx-sender) err-unauthorized)
+       (asserts! (is-eq (get status appeal-data) "pending") err-invalid-status)
+       (map-delete appeals permit-id)
+       (ok (map-set permits permit-id
+           (merge permit-data {
+               status: "approved",
+               inspector: (some tx-sender),
+               approved-at: (some burn-block-height),
+               expires-at: (some (+ burn-block-height u8760))
+           })
+       ))
+   )
+)
+
+(define-public (reject-appeal (permit-id uint))
+   (let ((appeal-data (unwrap! (map-get? appeals permit-id) err-not-found)))
+       (asserts! (is-inspector tx-sender) err-unauthorized)
+       (asserts! (is-eq (get status appeal-data) "pending") err-invalid-status)
+       (ok (map-set appeals permit-id
+           (merge appeal-data {
+               status: "rejected"
+           })
+       ))
+   )
+)
+
+(define-read-only (get-appeal (permit-id uint))
+   (map-get? appeals permit-id)
+)
